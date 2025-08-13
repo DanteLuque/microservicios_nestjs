@@ -20,11 +20,11 @@ export class CoursesService {
     return this.courseRepository.find({});
   }
 
-  update(id: string, updateCourseDto: UpdateCourseDto) {
-    const course = this.courseRepository.findOneBy({ id });
-
+  async update(id: string, updateCourseDto: UpdateCourseDto): Promise<string | Course> {
+    const course = await this.courseRepository.findOneBy({ id });
     if (!course) throw new Error('Course not found');
+    await this.courseRepository.update(id, updateCourseDto);
 
-    return this.courseRepository.update(id, updateCourseDto);
+    return course.id;
   }
 }

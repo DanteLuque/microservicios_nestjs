@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
-import { coursesMessagePattern } from '../../constants';
+import { coursesMessagePattern, notificationsMessagePattern } from '../../constants';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
 
@@ -11,7 +11,7 @@ export class CoursesService implements OnApplicationBootstrap{
 
   async onApplicationBootstrap() {
     this.client = ClientProxyFactory.create({
-      transport: Transport.TCP,
+      transport: Transport.REDIS,
       options: {
         host: process.env.HOST_MS_COURSE,
         port: Number(process.env.PORT_MS_COURSE),
@@ -31,6 +31,8 @@ export class CoursesService implements OnApplicationBootstrap{
   }
 
   update(id: string, body: UpdateCourseDto){
-    return this.client.send({ cmd: coursesMessagePattern.UPDATE_COURSE }, {id, ...body});
+    const response = this.client.send({ cmd: coursesMessagePattern.UPDATE_COURSE }, {id, ...body});
+    if (response) this.client.emit({ cmd: notificationsMessagePattern.SEND_EMAIL}, `El registro ${[id]} fue actualizado correctamente`);
+    return response;
   }
 }
